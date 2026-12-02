@@ -1,8 +1,8 @@
 # Contributing
 
-The goal is an independent pure-Rust CAD kernel, using OCCT as a functional
-reference without requiring fidelity to its implementation or architecture. Keep native OCCT
-and C++ dependencies out of the implementation. Favor small reviewed increments
+The goal is an independent pure-Rust CAD kernel, informed by established CAD
+systems, mathematical references, and independent verification. Keep native
+dependencies and C++ bindings out of the implementation. Favor small reviewed increments
 with useful behavior, tests, and explicit numerical contracts over empty module
 stubs.
 

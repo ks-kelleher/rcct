@@ -1,8 +1,8 @@
 # rcct
 
 Geometry foundations for an independent **pure-Rust CAD kernel**.
-The crate has no third-party dependencies. Open CASCADE Technology (OCCT)
-serves as a functional reference.
+The crate has no third-party dependencies. Its design draws inspiration from
+established CAD systems and mathematical references.
 
 ## Use
 
@@ -204,7 +204,7 @@ python3 tools/check_package.py
 
 CI is configured for the explicit project pin across Linux, macOS and Windows,
 including Linux/macOS ARM64, with debug and release tests. Verification
-records identify the commit tested. No OCCT installation is required.
+records identify the commit tested.
 Fixture generators use Python 3.9+ standard-library modules. The package checker
 and release pin tool require Python 3.11+ for the standard-library TOML parser.
 
@@ -213,7 +213,7 @@ and release pin tool require Python 3.11+ for the standard-library TOML parser.
 Open source makes implementations inspectable; it does not establish correctness,
 security, or suitability for safety-critical use. This release has no safety
 qualification, formal verification, independent security audit, or CAD-kernel
-validation. Do not infer any such assurance from its tests or its OCCT target.
+validation. Do not infer any such assurance from its tests.
 
 The development direction is to make numerical assumptions, source provenance,
 and operation-specific acceptance evidence traceable. Current tests cover the documented bounded geometry, predicate, and topology
@@ -227,13 +227,6 @@ Licensed under the **Apache License, Version 2.0** (`Apache-2.0`). See
 [LICENSE.txt](https://github.com/ks-kelleher/rcct/blob/root/LICENSE.txt) and [NOTICE.md](https://github.com/ks-kelleher/rcct/blob/root/NOTICE.md).
 
 The initial implementation is original Rust code implementing standard
-Cartesian geometry. No OCCT source was copied, translated, or linked into it.
-OCCT's own license remains separate; a language rewrite alone does not remove
-copyright obligations. Contributions must preserve this independent,
-permissively licensed implementation boundary.
-
-[Open CASCADE Technology](https://github.com/Open-Cascade-SAS/OCCT) is developed by
-Open Cascade SAS and its contributors. `rcct` is an independent project, not an
-official Open Cascade release and not affiliated with or endorsed by Open
-Cascade SAS. Upstream names identify the reference project; no upstream logos
-are used.
+Cartesian geometry. Contributions must preserve this independent,
+permissively licensed implementation boundary. See [NOTICE.md](https://github.com/ks-kelleher/rcct/blob/root/NOTICE.md)
+for attribution and provenance.
