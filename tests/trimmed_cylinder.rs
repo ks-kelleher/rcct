@@ -88,3 +88,21 @@ fn spatial_edges_match_independent_fraction_samples() {
         PolyhedralError::ResourceLimit
     );
 }
+
+#[test]
+fn interior_chart_points_match_exact_witnesses() {
+    let mut work = PolyhedralWork::new(10, 0);
+    for (k, [x, y]) in [[3, 4], [-4, 3], [-3, -4], [4, -3]].into_iter().enumerate() {
+        assert_eq!(
+            TrimmedCylinder::evaluate_chart(Chart::Wall(k as u8), [(1, 2), (1, 2)], &mut work)
+                .unwrap(),
+            [(x, 5), (y, 5), (1, 2)]
+        );
+    }
+    for (chart, h) in [(Chart::Bottom, (0, 1)), (Chart::Top, (9, 4))] {
+        assert_eq!(
+            TrimmedCylinder::evaluate_chart(chart, [(1, 4), (-1, 4)], &mut work).unwrap(),
+            [(1, 4), (-1, 4), h]
+        );
+    }
+}

@@ -6,7 +6,8 @@ mod boundary;
 use std::collections::{BTreeMap, BTreeSet};
 
 use rcct::polyhedral::{
-    IndexedFace, Operation3, Plane3h, PolyhedralWork, SolidBoundary, boolean_prismatic3,
+    IndexedFace, Operation3, Plane3h, PolyhedralWork, SolidBoundary, boolean_boundary3,
+    boolean_prismatic3,
 };
 
 fn work() -> PolyhedralWork<'static> {
@@ -150,12 +151,14 @@ fn partial_coplanar_contact_with_unequal_subdivisions_has_exact_trim_and_seams()
     let b_cells = [[1, 1], [2, 1]];
     let union_cells = [[0, 0], [1, 0], [1, 1], [2, 1]];
     for (first, second, retained_cells) in [(&a, &b, &a_cells), (&b, &a, &b_cells)] {
-        let apply = |op| boolean_prismatic3(first, second, op, &mut work()).unwrap();
-        assert!(apply(Operation3::Intersection).is_empty());
-        boundary::assert_boundary(&apply(Operation3::Difference), retained_cells);
-        let union = apply(Operation3::Union);
-        assert_eq!(union.shell_count(), 1);
-        boundary::assert_boundary(&union, &union_cells);
-        assert_trim_seams(&union);
+        for boolean in [boolean_prismatic3, boolean_boundary3] {
+            let apply = |op| boolean(first, second, op, &mut work()).unwrap();
+            assert!(apply(Operation3::Intersection).is_empty());
+            boundary::assert_boundary(&apply(Operation3::Difference), retained_cells);
+            let union = apply(Operation3::Union);
+            assert_eq!(union.shell_count(), 1);
+            boundary::assert_boundary(&union, &union_cells);
+            assert_trim_seams(&union);
+        }
     }
 }

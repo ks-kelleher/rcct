@@ -23,61 +23,157 @@ fn solid(rows: &[[i64; 4]]) -> SolidBoundary {
     .unwrap()
 }
 
-fn tilted(x: i64, y: i64) -> SolidBoundary {
-    solid(&[
-        [-1, 0, 0, 0],
-        [1, 0, 0, -x],
-        [0, -1, 0, 0],
-        [0, 1, 0, -y],
-        [1, 1, -8, 0],
-        [0, 0, 1, -2],
-    ])
+type PlaneMap = fn([i64; 4]) -> [i64; 4];
+
+fn in_frame(rows: &[[i64; 4]], map: PlaneMap) -> SolidBoundary {
+    solid(&rows.iter().copied().map(map).collect::<Vec<_>>())
+}
+
+fn tilted(x: i64, y: i64, map: PlaneMap) -> SolidBoundary {
+    in_frame(
+        &[
+            [-1, 0, 0, 0],
+            [1, 0, 0, -x],
+            [0, -1, 0, 0],
+            [0, 1, 0, -y],
+            [1, 1, -8, 0],
+            [0, 0, 1, -2],
+        ],
+        map,
+    )
 }
 
 fn apply(a: &SolidBoundary, b: &SolidBoundary, op: Operation3) -> SolidBoundary {
     boolean_boundary3(a, b, op, &mut work()).unwrap()
 }
 
-#[test]
-fn tilted_l_can_be_cut_twice() {
+fn oriented_supports(boundary: &SolidBoundary) -> std::collections::HashSet<[i128; 4]> {
+    (0..boundary.face_count())
+        .map(|id| boundary.face_plane(id).unwrap().coefficients())
+        .collect()
+}
+
+fn assert_vertex(solid: &SolidBoundary, scaled: [i128; 3], scale: i128) {
+    assert!(
+        (0..solid.vertex_count()).any(|id| {
+            solid
+                .vertex(id)
+                .unwrap()
+                .into_iter()
+                .zip(scaled)
+                .all(|((n, d), expected)| n * scale == d * expected)
+        }),
+        "missing {scaled:?} / {scale}"
+    );
+}
+
+fn check_tilted_chain(map_plane: PlaneMap, map_point: fn([i128; 3]) -> [i128; 3]) {
     use Operation3::{Difference, Intersection, Union};
-    let a = apply(&tilted(2, 1), &tilted(1, 2), Union);
+    let a = apply(&tilted(2, 1, map_plane), &tilted(1, 2, map_plane), Union);
     assert_eq!(a.volume(), (43, 8));
-    let b = solid(&[
+    let triangle = [
         [-12, 0, 0, 1],
         [0, -12, 0, 1],
         [6, 6, 0, -7],
         [0, 0, -1, -1],
         [0, 0, 864, -727],
-    ]);
+    ];
+    let b = in_frame(&triangle, map_plane);
     let intersection = apply(&a, &b, Intersection);
     assert_eq!(intersection.volume(), (637, 1728));
     assert_eq!(intersection.shell_count(), 1);
-    let vertices: Vec<_> = (0..intersection.vertex_count())
-        .map(|id| intersection.vertex(id).unwrap())
-        .collect();
-    for (x, y, low) in [
-        ((1, 12), (1, 12), (1, 48)),
-        ((13, 12), (1, 12), (7, 48)),
-        ((1, 12), (13, 12), (7, 48)),
-    ] {
-        assert!(vertices.contains(&[x, y, low]));
-        assert!(vertices.contains(&[x, y, (727, 864)]));
+    for [x, y, low] in [[72, 72, 18], [936, 72, 126], [72, 936, 126]] {
+        assert_vertex(&intersection, map_point([x, y, low]), 864);
+        assert_vertex(&intersection, map_point([x, y, 727]), 864);
     }
+    let mut supports = triangle;
+    supports[3] = [1, 1, -8, 0];
+    assert_eq!(
+        oriented_supports(&intersection),
+        supports
+            .map(map_plane)
+            .map(|p| p.map(i128::from))
+            .into_iter()
+            .collect()
+    );
+
     let difference = apply(&a, &b, Difference);
     assert_eq!(difference.volume(), (8651, 1728));
-    let cutter = solid(&[
-        [-1, 0, 0, -1],
-        [1, 0, 0, -1],
-        [0, -1, 0, -1],
-        [0, 1, 0, -3],
-        [0, 0, -1, -1],
-        [0, 0, 1, -3],
-    ]);
+    assert_eq!(difference.shell_count(), 1);
+    assert_vertex(&difference, map_point([1, 1, 2]), 1);
+    assert_vertex(&difference, map_point([4, 4, 1]), 4);
+    let cut_supports = oriented_supports(&difference);
+    for index in [0, 1, 2, 4] {
+        assert!(cut_supports.contains(&map_plane(triangle[index]).map(|c| -i128::from(c))));
+    }
+    let cutter = in_frame(
+        &[
+            [-1, 0, 0, -1],
+            [1, 0, 0, -1],
+            [0, -1, 0, -1],
+            [0, 1, 0, -3],
+            [0, 0, -1, -1],
+            [0, 0, 1, -3],
+        ],
+        map_plane,
+    );
     assert_eq!(
         apply(&difference, &cutter, Difference).volume(),
         (108713, 62208)
     );
+}
+
+#[test]
+fn tilted_l_can_be_cut_twice() {
+    check_tilted_chain(|plane| plane, |point| point);
+}
+
+#[test]
+fn reflected_sheared_tilted_l_preserves_exact_boundary_and_reuse() {
+    // (x,y,z) = (u+v,v+w,-w), determinant -1.
+    check_tilted_chain(
+        |[a, b, c, d]| [a, b - a, b - a - c, d],
+        |[u, v, w]| [u + v, v + w, -w],
+    );
+}
+
+#[test]
+fn crossing_oblique_caps_share_the_exact_ridge() {
+    use Operation3::{Difference, Intersection, Union};
+    let base = [
+        [-1, 0, 0, 0],
+        [1, 0, 0, -1],
+        [0, -1, 0, 0],
+        [0, 1, 0, -1],
+        [0, 0, -1, 0],
+    ];
+    let left = [-1, 0, 1, -1];
+    let right = [1, 0, 1, -2];
+    let a = solid(&[&base[..], &[left]].concat());
+    let b = solid(&[&base[..], &[right]].concat());
+
+    // The ceiling changes at x=1/2. The common cross-sectional area is
+    // twice 1/2 * (1 + 3/2) / 2, extruded through unit y.
+    let intersection = apply(&a, &b, Intersection);
+    assert_eq!(intersection.volume(), (5, 4));
+    assert_eq!(intersection.shell_count(), 1);
+    assert_eq!(
+        oriented_supports(&intersection),
+        base.into_iter()
+            .chain([left, right])
+            .map(|p| p.map(i128::from))
+            .collect()
+    );
+    for y in [0, 2] {
+        assert_vertex(&intersection, [1, y, 3], 2);
+    }
+    let union = apply(&a, &b, Union);
+    assert_eq!(union.volume(), (7, 4));
+    assert_eq!(union.shell_count(), 1);
+    let difference = apply(&a, &b, Difference);
+    assert_eq!(difference.volume(), (1, 4));
+    assert!(oriented_supports(&difference).contains(&right.map(|c| -i128::from(c))));
+    assert!(apply(&difference, &b, Intersection).is_empty());
 }
 
 fn connected_sliver() -> SolidBoundary {
@@ -170,7 +266,22 @@ fn check_sliver_cuts(solid_boundary: &SolidBoundary) {
         [0, 0, -1, 0],
         [0, 0, 1, -1],
     ]);
-    assert_eq!(apply(solid_boundary, &wide, Intersection).volume(), (1, 8));
+    let wide_result = apply(solid_boundary, &wide, Intersection);
+    assert_eq!(wide_result.volume(), (1, 8));
+    assert_eq!(wide_result.shell_count(), 1);
+    assert_eq!(
+        oriented_supports(&wide_result),
+        [
+            [-8, 0, 0, 131],
+            [2, 0, 0, -33],
+            [0, -1, 0, 0],
+            [0, 1, 0, -1],
+            [0, 0, -1, 0],
+            [0, 0, 1, -1],
+        ]
+        .into_iter()
+        .collect()
+    );
     let extension = apply(solid_boundary, &narrow, Intersection);
     assert_eq!(extension.volume(), (1, 2 * SCALE));
     for boundary in [solid_boundary, &extension] {
@@ -179,10 +290,20 @@ fn check_sliver_cuts(solid_boundary: &SolidBoundary) {
         }
     }
     assert!(!extension.as_convex(&mut work()).unwrap().is_empty());
-    let supports: std::collections::HashSet<_> = (0..extension.face_count())
-        .map(|i| extension.face_plane(i).unwrap())
-        .collect();
-    assert_eq!(supports.len(), 6);
+    assert_eq!(extension.shell_count(), 1);
+    assert_eq!(
+        oriented_supports(&extension),
+        [
+            [-SCALE, 0, 0, 16 * SCALE + 1],
+            [SCALE / 2, 0, 0, -(8 * SCALE + 1)],
+            [0, -2, 0, 3],
+            [0, 1, 0, -2],
+            [0, 0, -1, 0],
+            [0, 0, 1, -1],
+        ]
+        .into_iter()
+        .collect()
+    );
 }
 
 #[test]
@@ -213,6 +334,43 @@ fn native_empty_golden_and_malformed_records() {
     assert_eq!(
         decode(&bytes, &mut work()).unwrap_err(),
         NativeError::InvalidRecord
+    );
+}
+
+#[test]
+fn native_rejects_oversized_counts_invalid_indices_and_wrong_geometry() {
+    use rcct::polyhedral::{
+        PolyhedralError,
+        native::{NativeError, decode, encode},
+    };
+    let model = cube(0, 1);
+    let bytes = encode(&model, &mut work()).unwrap();
+    let first_face = 18 + 96 * model.vertex_count();
+    let first_id = first_face + 72;
+    for (at, changed) in [
+        (6, u32::MAX),
+        (first_id, u32::MAX),
+        (first_face + 68, u32::MAX),
+    ] {
+        let mut malformed = bytes.clone();
+        malformed[at..at + 4].copy_from_slice(&changed.to_le_bytes());
+        assert_eq!(
+            decode(&malformed, &mut work()).unwrap_err(),
+            NativeError::InvalidRecord
+        );
+    }
+    let mut duplicated = bytes.clone();
+    duplicated.copy_within(first_id..first_id + 4, first_id + 4);
+    assert_eq!(
+        decode(&duplicated, &mut work()).unwrap_err(),
+        NativeError::Boundary(PolyhedralError::InvalidBoundary)
+    );
+    // Keep a primitive, syntactically valid support while translating it off its loop.
+    let mut wrong_support = bytes;
+    wrong_support[first_face + 52..first_face + 68].copy_from_slice(&2i128.to_le_bytes());
+    assert_eq!(
+        decode(&wrong_support, &mut work()).unwrap_err(),
+        NativeError::Boundary(PolyhedralError::InvalidBoundary)
     );
 }
 
@@ -363,4 +521,46 @@ fn general_and_native_exact_budget_boundaries() {
         decode(&bytes, &mut work().with_cancellation(&cancelled)).unwrap_err(),
         NativeError::Boundary(PolyhedralError::Cancelled)
     );
+}
+
+#[test]
+fn nested_island_through_hole_and_split_results_reenter_general_route() {
+    use Operation3::{Difference, Intersection, Union};
+    let outer = cube(0, 6);
+    let cavity = apply(&outer, &cube(1, 5), Difference);
+    let island = cube(2, 4);
+    let nested = apply(&cavity, &island, Union);
+    assert_eq!((nested.volume(), nested.shell_count()), ((160, 1), 3));
+    assert!(apply(&nested, &nested, Difference).is_empty());
+    assert_eq!(apply(&nested, &nested, Union).volume(), (160, 1));
+    assert_eq!(apply(&nested, &nested, Intersection).volume(), (160, 1));
+    assert_eq!(apply(&nested, &island, Intersection).volume(), (8, 1));
+    assert_eq!(apply(&nested, &island, Difference).volume(), (152, 1));
+
+    let tunnel = solid(&[
+        [-1, 0, 0, 2],
+        [1, 0, 0, -4],
+        [0, -1, 0, 2],
+        [0, 1, 0, -4],
+        [0, 0, -1, -1],
+        [0, 0, 1, -7],
+    ]);
+    let through_hole = apply(&outer, &tunnel, Difference);
+    assert_eq!(
+        (through_hole.volume(), through_hole.shell_count()),
+        ((192, 1), 1)
+    );
+    assert!(apply(&through_hole, &tunnel, Intersection).is_empty());
+
+    let slab = solid(&[
+        [-1, 0, 0, 2],
+        [1, 0, 0, -4],
+        [0, -1, 0, -1],
+        [0, 1, 0, -7],
+        [0, 0, -1, -1],
+        [0, 0, 1, -7],
+    ]);
+    let split = apply(&through_hole, &slab, Difference);
+    assert_eq!((split.volume(), split.shell_count()), ((144, 1), 2));
+    assert!(apply(&split, &slab, Intersection).is_empty());
 }

@@ -29,6 +29,21 @@ tests compare 60 Python Fraction edge witnesses and every incident trim lift.
 The checker rejects an upper wall numerator perturbation that preserves
 endpoints.
 
+The general route also checks both oblique ceiling supports and their exact
+ridge in an independent two-cap fixture. The analytic oracle integrates the
+two linear ceiling segments over a unit-width footprint. A determinant −1
+shear and reflection repeats the entire tilted L chain, including exact
+transformed corners, support orientation and reuse. The released P05 shared
+coplanar seam oracle compares the general and prismatic routes. The P14
+indexed boundary oracle also exercises vertex-ID permutations, changed face
+order and loop starts, and equivalent rational and plane scalings. Further
+checks cover an island nested in a cavity, an exact through-hole subdivision,
+a slab that splits the result into reusable components, and the oriented
+supports of both boxes cut after native reopen. Native negative cases include
+oversized counts, invalid and duplicate indices, and a syntactically valid
+support that misses its loop. The curved tests also exercise exact rational
+points in the interior of each chart.
+
 ## Released and candidate checks
 
 Run `cargo test --locked --all-features` in debug and release. The released
@@ -36,8 +51,9 @@ historical 19-case count is distinct from the number of Rust tests. Recoverable
 explicit mappings include P05 in `polyhedral_overlay`, P06 in
 `polyhedral::regularized_contacts_distinguish_edges_vertices_and_faces`,
 P11 in `polyhedral_oblique::constructed_corner_shares_one_vertex_across_every_incident_seam`,
-P14 in `boolean_order`, and the P16 convex rejection in the nonconvex readmission
-coverage. The released case numbering is not fully recoverable from the
+P14 in `boolean_order`, and the P16 convex rejection in
+`oblique_chain::sheared_nonconvex_result_retains_the_entire_notch_after_a_second_cut`
+and `rectilinear_chain::nonconvex_union_chains_into_exact_cut_and_recombination`. The released case numbering is not fully recoverable from the
 shipped harness. The full released suite remains part of the candidate checks.
 Use `cargo test --locked --test general_boundary --test trimmed_cylinder` for
 the new public API regression lanes.

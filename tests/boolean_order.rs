@@ -7,7 +7,7 @@ mod boundary;
 use boundary::assert_boundary;
 use rcct::polyhedral::{
     ConvexSolid, IndexedFace, Operation3, Plane3h, PolyhedralWork, SolidBoundary,
-    boolean_prismatic3, boolean3,
+    boolean_boundary3, boolean_prismatic3, boolean3,
 };
 
 fn work() -> PolyhedralWork<'static> {
@@ -84,6 +84,21 @@ impl Prism {
             }
             permute(&mut patches, reorder);
         }
+        if reorder != 0 {
+            points.reverse();
+            for point in &mut points {
+                *point = point.map(|(n, d)| (n * 3, d * 3));
+            }
+            for (plane, ids) in &mut patches {
+                *plane = Plane3h::from_coefficients(
+                    plane.coefficients().map(|c| i64::try_from(3 * c).unwrap()),
+                )
+                .unwrap();
+                for id in ids {
+                    *id = points.len() - 1 - *id;
+                }
+            }
+        }
         let faces = patches.each_ref().map(|(plane, vertices)| IndexedFace {
             plane: *plane,
             vertices,
@@ -139,5 +154,14 @@ fn permuted_indexed_faces_and_rotated_loops_preserve_oriented_boolean_boundaries
         [A.indexed(0), A.indexed(1)],
         [B.indexed(0), B.indexed(2)],
         |a, b, op| boolean_prismatic3(a, b, op, &mut work()).unwrap(),
+    );
+}
+
+#[test]
+fn general_route_preserves_exact_boundary_under_input_permutations() {
+    check_orders(
+        [A.indexed(0), A.indexed(1)],
+        [B.indexed(0), B.indexed(2)],
+        |a, b, op| boolean_boundary3(a, b, op, &mut work()).unwrap(),
     );
 }
