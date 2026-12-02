@@ -64,3 +64,27 @@ fn analytic_rims_and_seams_share_spatial_edges() {
         Err(PolyhedralError::InvalidOperand)
     );
 }
+
+#[test]
+fn spatial_edges_match_independent_fraction_samples() {
+    let mut work = PolyhedralWork::new(10_000, 0);
+    let solid = TrimmedCylinder::new(&mut work).unwrap();
+    for row in include_str!("fixtures/trimmed_cylinder.tsv").lines() {
+        let mut values = row.split('\t').map(|field| field.parse::<i128>().unwrap());
+        let edge = usize::try_from(values.next().unwrap()).unwrap();
+        let mut pair = || (values.next().unwrap(), values.next().unwrap());
+        let t = pair();
+        assert_eq!(
+            solid.evaluate_edge(edge, t, &mut work).unwrap(),
+            [pair(), pair(), pair()]
+        );
+    }
+    let before = work.remaining().0;
+    TrimmedCylinder::new(&mut work).unwrap();
+    let units = before - work.remaining().0;
+    assert!(TrimmedCylinder::new(&mut PolyhedralWork::new(units, 0)).is_ok());
+    assert_eq!(
+        TrimmedCylinder::new(&mut PolyhedralWork::new(units - 1, 0)).unwrap_err(),
+        PolyhedralError::ResourceLimit
+    );
+}

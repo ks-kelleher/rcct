@@ -36,6 +36,14 @@ jobs:
       - name: Packaged crate and v0.1.0 downstream compatibility (both profiles)
         run: python tools/check_package.py --toolchain "${{ env.RCCT_TOOLCHAIN }}"
 
+  minimum-rust:
+    name: Ubuntu / Rust 1.100.0 minimum
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.0 --profile minimal
+      - run: cargo +1.100.0 test --locked --offline --all-features
+
   quality:
     name: Quality / pinned Rust
     runs-on: ubuntu-24.04
@@ -81,5 +89,7 @@ jobs:
         run: python tools/generate_boolean_triangle_fixture.py --check
       - name: Reproduce rounded quadratic Bézier fixtures
         run: python tools/generate_bezier3_fixtures.py --check
+      - name: Reproduce trimmed cylinder exact fixtures
+        run: python tools/generate_trimmed_cylinder.py --check
       - name: Test release pin metadata handling offline
         run: python -m unittest discover -s tests -p test_release_toolchain.py

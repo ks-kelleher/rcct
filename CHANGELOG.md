@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Add regularized Booleans on validated exact planar boundaries, with reusable
+  owned results, arbitrary support orientations, and conforming convex patches.
+- Add versioned exact native persistence for planar boundaries, with validation
+  on read and fresh-process coverage of a sub-binary64 sliver.
+- Add the analytic trimmed unit cylinder with an oblique cap, exact shared
+  rim edges, and coefficient checks for face-local top wall trims.
+- Pin the project compiler to Rust 1.100.1 and retain the Rust 1.100.0 minimum.
+
 ## 0.2.1
 
 - Correct the README shipped with 0.2.0, which still described that version

@@ -1,24 +1,19 @@
 # rcct
 
 Geometry foundations for an independent **pure-Rust CAD kernel**.
-The 0.2 series includes planar arrangements, checked 3D primitives,
-combinatorial topology and experimental solid Booleans on exact planar faces.
 The crate has no third-party dependencies. Open CASCADE Technology (OCCT)
 serves as a functional reference.
-
-Version 0.2.1 is a documentation patch for the geometry API published in
-[0.2.0](https://crates.io/crates/rcct/0.2.0).
 
 ## Use
 
 Add the following dependency to your application's `Cargo.toml`.
-The 0.2 series requires **Rust 1.100.0** or newer. Existing `rcct::gp` imports
+Version 0.3.0 requires **Rust 1.100.0** or newer. Existing `rcct::gp` imports
 and constructors from 0.1.1 still apply. Projects that require Rust 1.85 can
 continue using 0.1.1. [rcct on crates.io](https://crates.io/crates/rcct)
 
 ```toml
 [dependencies]
-rcct = "0.2.1"
+rcct = "0.3.0"
 ```
 
 ```rust
@@ -128,7 +123,7 @@ cargo doc --no-deps --all-features
 Open `target/doc/rcct/index.html` for documentation built from the checkout.
 The published crate's [API documentation is available on docs.rs](https://docs.rs/rcct).
 
-## Geometry supported in 0.2
+## Geometry supported
 
 - **v0.1.1:** published elementary 3D point/vector/direction API, numerical
   contracts, and independent verification; it supports Rust 1.85.
@@ -145,10 +140,20 @@ The published crate's [API documentation is available on docs.rs](https://docs.r
   independently oriented rational planes. It takes the returned boundary
   directly, including a nonconvex result. Each face must be an admitted
   convex planar patch.
-- **Release limits.** Solid Boolean operations use planar faces and checked
-  fixed-width rational arithmetic. Results are owned in memory. Curved or
-  trimmed surface operations, saving and reopening exact solids, and Boolean
-  operations on arbitrary nonconvex B-rep operands are outside the 0.2 series.
+- **v0.3.0 general planar boundaries.** Use `boolean_boundary3` to union,
+  intersect or subtract validated exact `SolidBoundary` operands. Conforming
+  convex planar patches may represent faces with holes, nonconvex solids,
+  disconnected components and nested cavity shells. Pass the owned result
+  directly into another operation.
+- **v0.3.0 native persistence.** Use `polyhedral::native` to save and reopen
+  exact planar boundaries. The [version 1 format](docs/native-planar-format.md)
+  preserves indexed geometry and validates it again on read.
+- **v0.3.0 analytic trims.** Use `polyhedral::curved::TrimmedCylinder` for
+  exact surface, trim and edge evaluation on the [analytic cylinder](docs/trimmed-cylinder.md).
+- **Release limits.** Checked fixed-width arithmetic, work, and storage
+  budgets bound the supported planar operations. The analytic cylinder has
+  exact evaluation and topology within its family. Curved Booleans and
+  curved persistence are outside the supported domain.
 
 Development should preserve explicit ownership, geometric invariants, numerical
 contracts, and source provenance. Implementations must remain independent and
@@ -193,6 +198,7 @@ python3 tools/generate_constructed_orientation.py --check
 python3 tools/generate_span_query_fixtures.py --check
 python3 tools/generate_boolean_triangle_fixture.py --check
 python3 tools/generate_bezier3_fixtures.py --check
+python3 tools/generate_trimmed_cylinder.py --check
 python3 tools/check_package.py
 ```
 

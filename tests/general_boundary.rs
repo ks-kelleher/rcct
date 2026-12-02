@@ -262,3 +262,105 @@ fn bounded_native_mutations_either_reject_or_reencode_canonically() {
         assert!(decode(&bytes[..i], &mut work()).is_err());
     }
 }
+
+#[test]
+fn generated_shifted_cubes_match_integer_overlap_oracle() {
+    use Operation3::{Difference, Intersection, Union};
+    for shift in -3i64..=3 {
+        let a = cube(0, 4);
+        let b = cube(shift, shift + 4);
+        let overlap = i128::from(4 - shift.abs()).pow(3);
+        for (op, expected) in [
+            (Intersection, overlap),
+            (Union, 128 - overlap),
+            (Difference, 64 - overlap),
+        ] {
+            let result = apply(&a, &b, op);
+            assert_eq!(result.volume(), (expected, 1), "{shift} {op:?}");
+            if op != Difference {
+                let swapped = apply(&b, &a, op);
+                assert!(apply(&result, &swapped, Difference).is_empty());
+                assert!(apply(&swapped, &result, Difference).is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn general_boundary_distinguishes_contact_from_a_manifold_union() {
+    use Operation3::{Intersection, Union};
+    use rcct::polyhedral::PolyhedralError;
+    let a = cube(0, 1);
+    for (lo, hi, overlap) in [
+        ([1, 0, 0], [2, 1, 1], true),
+        ([1, 1, 0], [2, 2, 1], false),
+        ([1, 1, 1], [2, 2, 2], false),
+    ] {
+        let [x, y, z] = lo;
+        let [u, v, w] = hi;
+        let b = solid(&[
+            [-1, 0, 0, x],
+            [1, 0, 0, -u],
+            [0, -1, 0, y],
+            [0, 1, 0, -v],
+            [0, 0, -1, z],
+            [0, 0, 1, -w],
+        ]);
+        assert!(apply(&a, &b, Intersection).is_empty());
+        let union = boolean_boundary3(&a, &b, Union, &mut work());
+        if overlap {
+            let union = union.unwrap();
+            assert_eq!(union.volume(), (2, 1));
+            assert_eq!(union.shell_count(), 1);
+            assert!(union.as_convex(&mut work()).is_ok());
+        } else {
+            assert_eq!(union.unwrap_err(), PolyhedralError::NonManifoldResult);
+        }
+    }
+}
+
+#[test]
+fn general_and_native_exact_budget_boundaries() {
+    use rcct::polyhedral::{
+        PolyhedralError,
+        native::{NativeError, decode, encode},
+    };
+    use std::sync::atomic::AtomicBool;
+    let a = cube(0, 2);
+    let b = cube(1, 3);
+    let mut meter = work();
+    let before = meter.remaining();
+    let result = boolean_boundary3(&a, &b, Operation3::Difference, &mut meter).unwrap();
+    let after = meter.remaining();
+    let (units, bytes) = (before.0 - after.0, before.1 - after.1);
+    let rerun = |units, bytes| {
+        boolean_boundary3(
+            &a,
+            &b,
+            Operation3::Difference,
+            &mut PolyhedralWork::new(units, bytes),
+        )
+    };
+    assert_eq!(rerun(units, bytes).unwrap().volume(), result.volume());
+    for (u, b) in [(0, 0), (units - 1, bytes), (units, bytes - 1)] {
+        assert_eq!(rerun(u, b).unwrap_err(), PolyhedralError::ResourceLimit);
+    }
+    let bytes = encode(&result, &mut work()).unwrap();
+    let mut meter = work();
+    let before = meter.remaining();
+    decode(&bytes, &mut meter).unwrap();
+    let after = meter.remaining();
+    let (units, storage) = (before.0 - after.0, before.1 - after.1);
+    assert!(decode(&bytes, &mut PolyhedralWork::new(units, storage)).is_ok());
+    for (u, s) in [(0, 0), (units - 1, storage), (units, storage - 1)] {
+        assert_eq!(
+            decode(&bytes, &mut PolyhedralWork::new(u, s)).unwrap_err(),
+            NativeError::Boundary(PolyhedralError::ResourceLimit)
+        );
+    }
+    let cancelled = AtomicBool::new(true);
+    assert_eq!(
+        decode(&bytes, &mut work().with_cancellation(&cancelled)).unwrap_err(),
+        NativeError::Boundary(PolyhedralError::Cancelled)
+    );
+}

@@ -57,6 +57,7 @@ enum Edge {
 pub struct TrimmedCylinder {
     edges: [Edge; 12],
     loops: [[EdgeUse; 4]; 6],
+    wall_top_numerators: [[i64; 3]; 4],
 }
 
 fn parameter(parts: Rational) -> R<Q> {
@@ -82,6 +83,23 @@ fn circle(k: u8, t: Q) -> R<[Q; 2]> {
         3 => Ok([y, x.neg()?]),
         _ => Err(PolyhedralError::InvalidOperand),
     }
+}
+
+// Coefficients in ascending order for (2 + x_k(t)) * (1 + t²).
+fn top_numerator(k: u8) -> [i64; 3] {
+    let [a, b, c] = match k {
+        0 => [1, 0, -1],
+        1 => [0, -2, 0],
+        2 => [-1, 0, 1],
+        3 => [0, 2, 0],
+        _ => unreachable!("validated quadrant"),
+    };
+    [2 + a, b, 2 + c]
+}
+
+fn rational_quadratic([a, b, c]: [i64; 3], t: Q) -> R<Q> {
+    let numerator = Q::int(c).mul(t)?.add(Q::int(b))?.mul(t)?.add(Q::int(a))?;
+    numerator.div(Q::ONE.add(t.mul(t)?)?)
 }
 
 fn height(x: Q) -> R<Q> {
@@ -123,7 +141,12 @@ impl TrimmedCylinder {
                 ],
             }
         });
-        let solid = Self { edges, loops };
+        let wall_top_numerators = std::array::from_fn(|k| top_numerator(k as u8));
+        let solid = Self {
+            edges,
+            loops,
+            wall_top_numerators,
+        };
         solid.validate(work)?;
         Ok(solid)
     }
@@ -200,7 +223,10 @@ impl TrimmedCylinder {
         let t = if edge_use.reversed { Q::ONE.sub(t)? } else { t };
         let uv = match (chart, edge) {
             (Chart::Top, Edge::Top(k)) | (Chart::Bottom, Edge::Bottom(k)) => circle(k, t)?,
-            (Chart::Wall(k), Edge::Top(_)) => [t, height(circle(k, t)?[0])?],
+            (Chart::Wall(k), Edge::Top(_)) => [
+                t,
+                rational_quadratic(self.wall_top_numerators[usize::from(k)], t)?,
+            ],
             (Chart::Wall(_), Edge::Bottom(_)) => [t, Q::ZERO],
             (Chart::Wall(k), Edge::Seam(j)) => {
                 let u = if k == j { Q::ZERO } else { Q::ONE };
@@ -257,6 +283,14 @@ impl TrimmedCylinder {
     // quadrant endpoint and use the same affine height. Checking chart/edge
     // identity therefore checks the lift throughout the interval.
     fn validate(&self, work: &mut PolyhedralWork<'_>) -> R<()> {
+        for (k, &numerator) in self.wall_top_numerators.iter().enumerate() {
+            work.charge(1)?;
+            // Both lifts have the strictly positive denominator 1+t².
+            // Coefficient equality checks the lift over the entire interval.
+            if numerator != top_numerator(k as u8) {
+                return Err(PolyhedralError::InvalidBoundary);
+            }
+        }
         let mut edge_directions = [[0u8; 2]; 12];
         for chart in [
             Chart::Wall(0),
@@ -303,6 +337,25 @@ impl TrimmedCylinder {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interior_height_error_with_unchanged_endpoints_is_rejected() {
+        let mut work = PolyhedralWork::new(1_000, 0);
+        let mut solid = TrimmedCylinder::new(&mut work).unwrap();
+        let correct = solid.wall_top_numerators[0];
+        solid.wall_top_numerators[0][1] += 1;
+        solid.wall_top_numerators[0][2] -= 1;
+        for t in [Q::ZERO, Q::ONE] {
+            assert_eq!(
+                rational_quadratic(correct, t).unwrap(),
+                rational_quadratic(solid.wall_top_numerators[0], t).unwrap()
+            );
+        }
+        assert_eq!(
+            solid.validate(&mut work),
+            Err(PolyhedralError::InvalidBoundary)
+        );
+    }
 
     #[test]
     fn orientation_and_seam_damage_are_rejected() {
