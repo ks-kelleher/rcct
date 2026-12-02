@@ -1,6 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Exact native planar boundary records, version 1.
+//!
+//! ```
+//! use rcct::polyhedral::{PolyhedralWork, SolidBoundary, native};
+//! let solid = SolidBoundary::empty();
+//! let mut work = PolyhedralWork::new(10_000, 10_000);
+//! let bytes = native::encode(&solid, &mut work)?;
+//! let path = std::env::temp_dir().join(format!("rcct-example-{}.bin", std::process::id()));
+//! let mut file = std::fs::File::create_new(&path)?;
+//! std::io::Write::write_all(&mut file, &bytes)?;
+//! drop(file);
+//! let bytes = std::fs::read(&path)?;
+//! std::fs::remove_file(path)?;
+//! assert!(native::decode(&bytes, &mut work)?.is_empty());
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
 
 use super::{IndexedFace, Plane3h, PolyhedralError, PolyhedralWork, SolidBoundary, exact::Q};
 

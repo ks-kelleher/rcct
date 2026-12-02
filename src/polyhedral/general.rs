@@ -20,6 +20,16 @@ fn support(plane: Plane3h) -> Plane3h {
 /// and cavity shells and may be results of earlier calls. There is no common
 /// frame requirement. The result preserves exact coordinates and can be reused
 /// directly. Checked arithmetic, work, storage and cancellation limits apply.
+///
+/// ```
+/// use rcct::polyhedral::{Operation3, PolyhedralWork, SolidBoundary, boolean_boundary3};
+/// let empty = SolidBoundary::empty();
+/// let result = boolean_boundary3(
+///     &empty, &empty, Operation3::Union, &mut PolyhedralWork::new(100, 0),
+/// )?;
+/// assert!(result.is_empty());
+/// # Ok::<(), rcct::polyhedral::PolyhedralError>(())
+/// ```
 pub fn boolean_boundary3(
     a: &SolidBoundary,
     b: &SolidBoundary,

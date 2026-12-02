@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Exact trimmed boundary of the unit cylinder cut by the plane `z = 2 + x`.
+//!
+//! ```
+//! use rcct::polyhedral::{PolyhedralWork, curved::{Chart, TrimmedCylinder}};
+//! let mut work = PolyhedralWork::new(100, 0);
+//! let solid = TrimmedCylinder::new(&mut work)?;
+//! let uv = solid.evaluate_trim(Chart::Top, 0, (1, 2), &mut work)?;
+//! let rim = TrimmedCylinder::evaluate_chart(Chart::Top, uv, &mut work)?;
+//! assert_eq!(rim, [(3, 5), (4, 5), (13, 5)]);
+//! # Ok::<(), rcct::polyhedral::PolyhedralError>(())
+//! ```
 
 use super::{PolyhedralError, PolyhedralWork, exact::Q};
 
@@ -144,7 +154,7 @@ impl TrimmedCylinder {
         Ok((edge, edge_use))
     }
 
-    /// Evaluates a spatial edge in its canonical direction for t in [0,1].
+    /// Evaluates a spatial edge in its canonical direction for `t` in `[0, 1]`.
     pub fn evaluate_edge(
         &self,
         edge: usize,
@@ -176,7 +186,7 @@ impl TrimmedCylinder {
         })
     }
 
-    /// Evaluates a face-local trim in loop direction for t in [0,1].
+    /// Evaluates a face-local trim in loop direction for `t` in `[0, 1]`.
     pub fn evaluate_trim(
         &self,
         chart: Chart,
