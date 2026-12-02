@@ -27,6 +27,7 @@ mod boundary;
 mod cancellation;
 mod exact;
 mod general;
+pub mod native;
 mod prismatic;
 mod rectilinear;
 mod select;

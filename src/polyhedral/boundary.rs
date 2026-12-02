@@ -34,6 +34,7 @@ pub struct SolidBoundary {
     pub(super) faces: Vec<BoundaryFace>,
     volume: Q,
     shells: usize,
+    pub(super) face_shells: Vec<usize>,
 }
 
 impl SolidBoundary {
@@ -44,6 +45,7 @@ impl SolidBoundary {
             faces: Vec::new(),
             volume: Q::ZERO,
             shells: 0,
+            face_shells: Vec::new(),
         }
     }
 
@@ -272,7 +274,7 @@ impl SolidBoundary {
                 check_face_pair(face, other, &vertices, work)?;
             }
         }
-        let shells = check_incidence(&faces, &vertices, work)?;
+        let (shells, face_shells) = check_incidence(&faces, &vertices, work)?;
         let reference = vertices[0];
         let mut six_volume = Q::ZERO;
         for face in &faces {
@@ -291,6 +293,7 @@ impl SolidBoundary {
             vertices,
             faces,
             shells,
+            face_shells,
             volume: six_volume.div(Q::int(6))?,
         })
     }
@@ -575,7 +578,7 @@ fn check_incidence(
     faces: &[BoundaryFace],
     vertices: &[P],
     work: &mut PolyhedralWork<'_>,
-) -> R<usize> {
+) -> R<(usize, Vec<usize>)> {
     let mut darts = Vec::new();
     let mut first_dart = Vec::new();
     work.reserve(&mut first_dart, faces.len())?;
@@ -646,30 +649,30 @@ fn check_incidence(
     let mut stack = Vec::new();
     work.reserve(&mut seen, faces.len())?;
     work.reserve(&mut stack, faces.len())?;
-    seen.resize(faces.len(), false);
+    seen.resize(faces.len(), 0);
     let mut shells = 0;
     for i in 0..faces.len() {
-        if seen[i] {
+        if seen[i] != 0 {
             continue;
         }
         check_shell_orientation(i, faces, vertices, work)?;
         shells += 1;
         stack.push(i);
-        seen[i] = true;
+        seen[i] = shells;
         while let Some(face) = stack.pop() {
             let start = first_dart[face];
             for dart in &darts[start..start + faces[face].indices.len()] {
                 work.charge(1)?;
                 let twin = dart.twin.ok_or(PolyhedralError::InvalidBoundary)?;
                 let other = darts[twin].face;
-                if !seen[other] {
-                    seen[other] = true;
+                if seen[other] == 0 {
+                    seen[other] = shells;
                     stack.push(other);
                 }
             }
         }
     }
-    Ok(shells)
+    Ok((shells, seen))
 }
 
 // The open interior of a nondegenerate triangle of vertices lies in the

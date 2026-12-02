@@ -79,3 +79,139 @@ fn tilted_l_can_be_cut_twice() {
         (108713, 62208)
     );
 }
+
+fn connected_sliver() -> SolidBoundary {
+    const SCALE: i64 = 1 << 51;
+    use Operation3::Difference;
+    let base = solid(&[
+        [-1, 0, 0, 16],
+        [2, 0, 0, -33],
+        [0, -1, 0, 0],
+        [0, 1, 0, -2],
+        [0, 0, -1, 0],
+        [0, 0, 1, -1],
+    ]);
+    let left = solid(&[
+        [-1, 0, 0, 15],
+        [SCALE, 0, 0, -(16 * SCALE + 1)],
+        [0, -1, 0, 1],
+        [0, 1, 0, -2],
+        [0, 0, -1, 0],
+        [0, 0, 1, -1],
+    ]);
+    let right = solid(&[
+        [-SCALE, 0, 0, 16 * SCALE + 2],
+        [1, 0, 0, -17],
+        [0, -1, 0, 1],
+        [0, 1, 0, -2],
+        [0, 0, -1, 0],
+        [0, 0, 1, -1],
+    ]);
+    let first = apply(&base, &left, Difference);
+    let result = apply(&first, &right, Difference);
+    assert_eq!(
+        result.volume(),
+        (i128::from(SCALE / 2 + 1), i128::from(SCALE))
+    );
+    assert_eq!(result.shell_count(), 1);
+    result
+}
+
+#[test]
+fn connected_sliver_survives_independent_processes() {
+    use rcct::polyhedral::native::{decode, encode};
+    use std::{env, fs, process::Command};
+
+    let path = env::temp_dir().join(format!("rcct-sliver-{}.bin", std::process::id()));
+    if let Some(mode) = env::var_os("RCCT_TEST_SLIVER_MODE") {
+        let path = env::var_os("RCCT_TEST_SLIVER_PATH").unwrap();
+        if mode == "produce" {
+            fs::write(path, encode(&connected_sliver(), &mut work()).unwrap()).unwrap();
+        } else {
+            let bytes = fs::read(path).unwrap();
+            let solid = decode(&bytes, &mut work()).unwrap();
+            assert_eq!(encode(&solid, &mut work()).unwrap(), bytes);
+            check_sliver_cuts(&solid);
+        }
+        return;
+    }
+    for mode in ["produce", "consume"] {
+        let output = Command::new(env::current_exe().unwrap())
+            .args(["--exact", "connected_sliver_survives_independent_processes"])
+            .env("RCCT_TEST_SLIVER_MODE", mode)
+            .env("RCCT_TEST_SLIVER_PATH", &path)
+            .output()
+            .unwrap();
+        if !output.status.success() {
+            let _ = fs::remove_file(&path);
+            panic!("{mode}: {}", String::from_utf8_lossy(&output.stdout));
+        }
+    }
+    fs::remove_file(path).unwrap();
+    check_sliver_cuts(&connected_sliver());
+}
+
+fn check_sliver_cuts(solid_boundary: &SolidBoundary) {
+    const SCALE: i128 = 1 << 51;
+    use Operation3::Intersection;
+    let wide = solid(&[
+        [-8, 0, 0, 131],
+        [1, 0, 0, -17],
+        [0, -1, 0, -1],
+        [0, 1, 0, -3],
+        [0, 0, -1, -1],
+        [0, 0, 1, -2],
+    ]);
+    let narrow = solid(&[
+        [-1, 0, 0, 15],
+        [1, 0, 0, -17],
+        [0, -2, 0, 3],
+        [0, 1, 0, -2],
+        [0, 0, -1, 0],
+        [0, 0, 1, -1],
+    ]);
+    assert_eq!(apply(solid_boundary, &wide, Intersection).volume(), (1, 8));
+    let extension = apply(solid_boundary, &narrow, Intersection);
+    assert_eq!(extension.volume(), (1, 2 * SCALE));
+    for boundary in [solid_boundary, &extension] {
+        for x in [(16 * SCALE + 1, SCALE), (8 * SCALE + 1, SCALE / 2)] {
+            assert!((0..boundary.vertex_count()).any(|id| boundary.vertex(id).unwrap()[0] == x));
+        }
+    }
+    assert!(!extension.as_convex(&mut work()).unwrap().is_empty());
+    let supports: std::collections::HashSet<_> = (0..extension.face_count())
+        .map(|i| extension.face_plane(i).unwrap())
+        .collect();
+    assert_eq!(supports.len(), 6);
+}
+
+#[test]
+fn native_empty_golden_and_malformed_records() {
+    use rcct::polyhedral::native::{NativeError, decode, encode};
+    let empty = b"RCCT\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+    assert_eq!(encode(&SolidBoundary::empty(), &mut work()).unwrap(), empty);
+    for i in 0..empty.len() {
+        assert_eq!(
+            decode(&empty[..i], &mut work()).unwrap_err(),
+            NativeError::InvalidRecord
+        );
+    }
+    let mut bytes = *empty;
+    bytes[4] = 2;
+    assert_eq!(
+        decode(&bytes, &mut work()).unwrap_err(),
+        NativeError::UnsupportedVersion
+    );
+    bytes[4] = 1;
+    bytes[5] = 1;
+    assert_eq!(
+        decode(&bytes, &mut work()).unwrap_err(),
+        NativeError::UnsupportedGeometry
+    );
+    let mut bytes = encode(&connected_sliver(), &mut work()).unwrap();
+    bytes[34..50].fill(0);
+    assert_eq!(
+        decode(&bytes, &mut work()).unwrap_err(),
+        NativeError::InvalidRecord
+    );
+}

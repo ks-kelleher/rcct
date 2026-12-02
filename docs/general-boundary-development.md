@@ -23,3 +23,9 @@ check the full planar acceptance matrix, starting with the narrow connected
 extension in the native persistence fixture and any arithmetic limit it
 exposes. Case-by-case mapping of the released acceptance suite, persistence,
 curved geometry and candidate qualification remain pending.
+
+The native codec and independent-process sliver test now pass. The codec
+stores connected-shell IDs per face and validates them against reconstructed
+connectivity. Next expand parser adversarial coverage and the planar matrix,
+then implement and validate the analytic curved slice. Current package version
+remains 0.2.1 during development.

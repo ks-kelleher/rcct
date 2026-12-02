@@ -32,6 +32,22 @@ impl Plane3h {
         ))
     }
 
+    pub(super) fn from_primitive(coefficients: [i128; 4]) -> Option<Self> {
+        let narrow = coefficients.map(i64::try_from);
+        if let [Ok(a), Ok(b), Ok(c), Ok(d)] = narrow
+            && let Ok(plane) = Self::from_coefficients([a, b, c, d])
+            && plane.0 == coefficients
+        {
+            return Some(plane);
+        }
+        let reversed = coefficients.map(|n| n.checked_neg().and_then(|n| i64::try_from(n).ok()));
+        let [Some(a), Some(b), Some(c), Some(d)] = reversed else {
+            return None;
+        };
+        let plane = Self::from_coefficients([a, b, c, d]).ok()?.reversed();
+        (plane.0 == coefficients).then_some(plane)
+    }
+
     /// Returns primitive oriented integer coefficients. The wider return type
     /// also holds the positive counterpart of an input `i64::MIN`.
     pub fn coefficients(self) -> [i128; 4] {
