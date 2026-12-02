@@ -26,9 +26,9 @@ pub type ExactPoint = [Rational; 3];
 pub enum Chart {
     /// Counterclockwise quadrant, numbered from the positive x axis.
     Wall(u8),
-    /// Planar chart with coordinates (x,y) and z = 2 + x.
+    /// Upper cap chart in world (x,y).
     Top,
-    /// Planar chart with coordinates (x,y) and z = 0.
+    /// Lower cap chart in world (x,y).
     Bottom,
 }
 
@@ -106,41 +106,49 @@ fn height(x: Q) -> R<Q> {
     Q::int(2).add(x)
 }
 
+mod capped;
+pub use capped::{CappedCylinder, HeightPlane, RetainSide};
+
+fn cylinder_topology() -> ([Edge; 12], [[EdgeUse; 4]; 6]) {
+    let edges = std::array::from_fn(|i| {
+        let k = (i % 4) as u8;
+        match i / 4 {
+            0 => Edge::Bottom(k),
+            1 => Edge::Top(k),
+            _ => Edge::Seam(k),
+        }
+    });
+    let loops = std::array::from_fn(|i| {
+        let k = (i % 4) as u8;
+        match i {
+            4 => [
+                usage(4, false),
+                usage(5, false),
+                usage(6, false),
+                usage(7, false),
+            ],
+            5 => [
+                usage(3, true),
+                usage(2, true),
+                usage(1, true),
+                usage(0, true),
+            ],
+            _ => [
+                usage(k, false),
+                usage(8 + (k + 1) % 4, false),
+                usage(4 + k, true),
+                usage(8 + k, true),
+            ],
+        }
+    });
+    (edges, loops)
+}
+
 impl TrimmedCylinder {
     /// Constructs the exact cylinder boundary in its fixed analytic family.
     pub fn new(work: &mut PolyhedralWork<'_>) -> R<Self> {
         work.charge(1)?;
-        let edges = std::array::from_fn(|i| {
-            let k = (i % 4) as u8;
-            match i / 4 {
-                0 => Edge::Bottom(k),
-                1 => Edge::Top(k),
-                _ => Edge::Seam(k),
-            }
-        });
-        let loops = std::array::from_fn(|i| {
-            let k = (i % 4) as u8;
-            match i {
-                4 => [
-                    usage(4, false),
-                    usage(5, false),
-                    usage(6, false),
-                    usage(7, false),
-                ],
-                5 => [
-                    usage(3, true),
-                    usage(2, true),
-                    usage(1, true),
-                    usage(0, true),
-                ],
-                _ => [
-                    usage(k, false),
-                    usage(8 + (k + 1) % 4, false),
-                    usage(4 + k, true),
-                    usage(8 + k, true),
-                ],
-            }
-        });
+        let (edges, loops) = cylinder_topology();
         let wall_top_numerators = std::array::from_fn(|k| top_numerator(k as u8));
         let solid = Self {
             edges,
