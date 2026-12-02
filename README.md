@@ -31,14 +31,14 @@ The `gp` module distinguishes points, displacement vectors, and unit directions.
 Point and vector coordinates are ordinary `f64` values and permit nonfinite
 inputs. Direction construction rejects zero and nonfinite vectors. Units are
 chosen by the caller; there is no implicit tolerance or robust-predicate claim.
-See the API documentation and [numerical contract](https://github.com/Muktidaya/rcct/blob/root/docs/numerics.md) for
+See the API documentation and [numerical contract](https://github.com/ks-kelleher/rcct/blob/root/docs/numerics.md) for
 operation-specific behavior, conditioning, exceptional cases, and units.
-[Verification notes](https://github.com/Muktidaya/rcct/blob/root/docs/verification.md) distinguish tested acceptance budgets
+[Verification notes](https://github.com/ks-kelleher/rcct/blob/root/docs/verification.md) distinguish tested acceptance budgets
 from universal guarantees and record which platforms were actually run.
 
 ### Use a source checkout
 
-To work on a local copy, clone [the repository](https://github.com/Muktidaya/rcct)
+To work on a local copy, clone [the repository](https://github.com/ks-kelleher/rcct)
 beside your application and point Cargo at the directory containing the crate's
 `Cargo.toml`.
 
@@ -69,48 +69,48 @@ point translation and subtraction need not undo each other exactly. Source
 comments also explain the numerical reasons behind normalization's validation
 order and direct component division.
 
-- [Numerical contract](https://github.com/Muktidaya/rcct/blob/root/docs/numerics.md): operation semantics, conditioning,
+- [Numerical contract](https://github.com/ks-kelleher/rcct/blob/root/docs/numerics.md): operation semantics, conditioning,
   exceptional inputs, and normalization limits.
-- [Checked spatial primitives](https://github.com/Muktidaya/rcct/blob/root/docs/spatial.md): finite 3D values, closed boxes,
+- [Checked spatial primitives](https://github.com/ks-kelleher/rcct/blob/root/docs/spatial.md): finite 3D values, closed boxes,
   and explicitly rounded line, plane, and quadratic curve evaluations.
-- [Combinatorial topology](https://github.com/Muktidaya/rcct/blob/root/docs/topology.md): scoped identity, declared boundaries,
+- [Combinatorial topology](https://github.com/ks-kelleher/rcct/blob/root/docs/topology.md): scoped identity, declared boundaries,
   edge-use incidence and vertex-link diagnostics without geometric validity claims.
-- [Polyhedral Boolean contract](https://github.com/Muktidaya/rcct/blob/root/docs/polyhedral-boolean-contract.md) describes
+- [Polyhedral Boolean contract](https://github.com/ks-kelleher/rcct/blob/root/docs/polyhedral-boolean-contract.md) describes
   convex halfspace operands, admission of rational vertices and indexed planar
   faces, and chaining operations on nonconvex solids with vertical walls.
-- [Raw segment and plane events](https://github.com/Muktidaya/rcct/blob/root/docs/segment-plane3.md): exact event classes
+- [Raw segment and plane events](https://github.com/ks-kelleher/rcct/blob/root/docs/segment-plane3.md): exact event classes
   and retained original-support crossing witnesses.
-- [Exact 3D orientation](https://github.com/Muktidaya/rcct/blob/root/docs/orientation3.md): raw finite-input determinant
+- [Exact 3D orientation](https://github.com/ks-kelleher/rcct/blob/root/docs/orientation3.md): raw finite-input determinant
   sign, fixed-width bounds and constructed-point limitations.
-- [Planar geometry slice](https://github.com/Muktidaya/rcct/blob/root/docs/planar.md): exact orientation, segment events,
+- [Planar geometry slice](https://github.com/ks-kelleher/rcct/blob/root/docs/planar.md): exact orientation, segment events,
   and simple closed-wire validation contracts.
-- [Segment event witnesses](https://github.com/Muktidaya/rcct/blob/root/docs/crossing-witness.md): exact proper-crossing,
+- [Segment event witnesses](https://github.com/ks-kelleher/rcct/blob/root/docs/crossing-witness.md): exact proper-crossing,
   endpoint-touch and overlap parameters, ordering, capacity assumptions, and limitations.
-- [Repeated-cut prerequisites](https://github.com/Muktidaya/rcct/blob/root/docs/repeated-cut-prerequisites.md): exact
+- [Repeated-cut prerequisites](https://github.com/ks-kelleher/rcct/blob/root/docs/repeated-cut-prerequisites.md): exact
   constructed-input, resource and arrangement gates.
-- [Bounded constructed predicates](https://github.com/Muktidaya/rcct/blob/root/docs/constructed-predicates.md): supported
+- [Bounded constructed predicates](https://github.com/ks-kelleher/rcct/blob/root/docs/constructed-predicates.md): supported
   first-generation orientation and original-support span split contracts.
-- [Original-support span intersections](https://github.com/Muktidaya/rcct/blob/root/docs/span-intersection.md): exact
+- [Original-support span intersections](https://github.com/ks-kelleher/rcct/blob/root/docs/span-intersection.md): exact
   clipping, cross-support point location, query budgets and scope.
-- [Planar arrangement graph](https://github.com/Muktidaya/rcct/blob/root/docs/planar-arrangement.md): shared vertices,
+- [Planar arrangement graph](https://github.com/ks-kelleher/rcct/blob/root/docs/planar-arrangement.md): shared vertices,
   coincident edges, source traversal, resource limits and failure semantics.
-- [Planar graph bridges](https://github.com/Muktidaya/rcct/blob/root/docs/planar-bridges.md): bounded component and
+- [Planar graph bridges](https://github.com/ks-kelleher/rcct/blob/root/docs/planar-bridges.md): bounded component and
   graph-edge bridge analysis, including coincident source uses.
-- [Planar half-edge embedding](https://github.com/Muktidaya/rcct/blob/root/docs/planar-embedding.md): exact radial order,
+- [Planar half-edge embedding](https://github.com/ks-kelleher/rcct/blob/root/docs/planar-embedding.md): exact radial order,
   boundary walks, simple-walk orientation and limits.
-- [Planar faces and winding](https://github.com/Muktidaya/rcct/blob/root/docs/planar-faces.md): simple-walk face grouping,
+- [Planar faces and winding](https://github.com/ks-kelleher/rcct/blob/root/docs/planar-faces.md): simple-walk face grouping,
   a restricted bridge-aware path, exact containment, winding and limits.
-- [Planar Boolean regions](https://github.com/Muktidaya/rcct/blob/root/docs/planar-boolean.md): per-group winding and
+- [Planar Boolean regions](https://github.com/ks-kelleher/rcct/blob/root/docs/planar-boolean.md): per-group winding and
   face-based 2D selection, exact raw-point classification, limits and exclusions.
-- [Arithmetic backend evaluation](https://github.com/Muktidaya/rcct/blob/root/docs/arithmetic-backend-evaluation.md):
+- [Arithmetic backend evaluation](https://github.com/ks-kelleher/rcct/blob/root/docs/arithmetic-backend-evaluation.md):
   preliminary license, dependency and unsafe-code tradeoffs.
-- [Verification record](https://github.com/Muktidaya/rcct/blob/root/docs/verification.md): independent references,
+- [Verification record](https://github.com/ks-kelleher/rcct/blob/root/docs/verification.md): independent references,
   acceptance budgets, tagged-source compatibility checks, and exact CI evidence.
-- [Contribution guide](https://github.com/Muktidaya/rcct/blob/root/CONTRIBUTING.md)
+- [Contribution guide](https://github.com/ks-kelleher/rcct/blob/root/CONTRIBUTING.md)
   covers checks and source-provenance requirements.
-- [Displacement example](https://github.com/Muktidaya/rcct/blob/root/examples/displacement.rs): a small runnable translation,
+- [Displacement example](https://github.com/ks-kelleher/rcct/blob/root/examples/displacement.rs): a small runnable translation,
   distance, and direction example.
-- [Convex clipping example](https://github.com/Muktidaya/rcct/blob/root/examples/convex_clip.rs) intersects a unit cube and
+- [Convex clipping example](https://github.com/ks-kelleher/rcct/blob/root/examples/convex_clip.rs) intersects a unit cube and
   a tetrahedron and reads the exact volume of the result.
 
 ```sh
@@ -159,13 +159,13 @@ Development should preserve explicit ownership, geometric invariants, numerical
 contracts, and source provenance. Implementations must remain independent and
 compatible with this project's permissive license. Do not copy or transliterate
 LGPL-licensed OCCT source. See
-[CONTRIBUTING.md](https://github.com/Muktidaya/rcct/blob/root/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/ks-kelleher/rcct/blob/root/CONTRIBUTING.md).
 
 ## Build and check
 
 The project pins an exact compiler in `rust-toolchain.toml` for reproducible
 build and release preparation. The current pin is recorded in the
-[toolchain provenance](https://github.com/Muktidaya/rcct/blob/root/docs/toolchain-provenance.md). The manifest records
+[toolchain provenance](https://github.com/ks-kelleher/rcct/blob/root/docs/toolchain-provenance.md). The manifest records
 the minimum supported compiler in `rust-version`. Check the official stable
 metadata when preparing a release.
 
@@ -224,7 +224,7 @@ qualification work for any regulated use.
 ## License and attribution
 
 Licensed under the **Apache License, Version 2.0** (`Apache-2.0`). See
-[LICENSE.txt](https://github.com/Muktidaya/rcct/blob/root/LICENSE.txt) and [NOTICE.md](https://github.com/Muktidaya/rcct/blob/root/NOTICE.md).
+[LICENSE.txt](https://github.com/ks-kelleher/rcct/blob/root/LICENSE.txt) and [NOTICE.md](https://github.com/ks-kelleher/rcct/blob/root/NOTICE.md).
 
 The initial implementation is original Rust code implementing standard
 Cartesian geometry. No OCCT source was copied, translated, or linked into it.

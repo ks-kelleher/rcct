@@ -5,7 +5,7 @@ The published 0.2.0 release used Rust 1.100.0 at commit
 including debug and release tests, packaged downstream checks on four platforms,
 and the quality checks. The 19 bounded planar-solid acceptance cases cover the
 face domains in the [polyhedral contract](polyhedral-boolean-contract.md).
-[Tag workflow](https://github.com/Muktidaya/rcct/actions/runs/44743310354)
+[Tag workflow](https://github.com/ks-kelleher/rcct/actions/runs/44743310354)
 
 The following records describe earlier revisions and their toolchains.
 
@@ -114,8 +114,8 @@ The historical workflow configured both profiles and package/downstream checks f
 | `windows-2022` | x86-64 | 1.85.0, 1.99.1, stable |
 
 The numerical-verification commit
-[`7691b52ca1c29aa3b110be82a9c04e34ac22c288`](https://github.com/Muktidaya/rcct/commit/7691b52ca1c29aa3b110be82a9c04e34ac22c288)
-passed [CI run 42683054858, attempt 1](https://github.com/Muktidaya/rcct/actions/runs/42683054858)
+[`7691b52ca1c29aa3b110be82a9c04e34ac22c288`](https://github.com/ks-kelleher/rcct/commit/7691b52ca1c29aa3b110be82a9c04e34ac22c288)
+passed [CI run 42683054858, attempt 1](https://github.com/ks-kelleher/rcct/actions/runs/42683054858)
 on 2026-11-09. All 14 expected jobs completed successfully: the 12 matrix jobs
 above and two quality jobs for Rust 1.99.1/stable. None were skipped, failed, or
 missing. Final clean package/downstream checks also passed locally on the three

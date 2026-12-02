@@ -4,7 +4,7 @@ Version 0.2.0 was published from commit
 `7bac8edb6a925b701ec5d1dfd04ebee249e8088f` on November 20, 2026.
 The release added convex halfspace Booleans, exact indexed planar boundaries
 and result reuse on the rectilinear and prismatic face domains.
-[Source tag](https://github.com/Muktidaya/rcct/tree/v0.2.0) ·
+[Source tag](https://github.com/ks-kelleher/rcct/tree/v0.2.0) ·
 [Published crate](https://crates.io/crates/rcct/0.2.0)
 
 The 0.2.0 planar-solid milestone covers 19 acceptance cases (P01–P16 and
@@ -33,7 +33,7 @@ Version 0.2.0 raised the minimum from Rust 1.85 to 1.100.0 and pinned
 the same compiler for project builds. During preparation, local qualification
 passed on commit `fd65375947f5645729a0eee8ab3639de1863663d`
 with Rust 1.100.0, including 155 tests in each profile, package/downstream
-checks and an official manifest check. Its public [hosted run](https://github.com/Muktidaya/rcct/actions/runs/43565878750)
+checks and an official manifest check. Its public [hosted run](https://github.com/ks-kelleher/rcct/actions/runs/43565878750)
 passed quality but failed four platform packaging steps on generated Python
 bytecode. Those receipts do not qualify later commits, which require their own
 validation. An older support claim requires a concrete
