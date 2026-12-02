@@ -7,13 +7,13 @@ established CAD systems and mathematical references.
 ## Use
 
 Add the following dependency to your application's `Cargo.toml`.
-Version 0.3.0 requires **Rust 1.100.0** or newer. Existing `rcct::gp` imports
+Version 0.4.0 requires **Rust 1.100.0** or newer. Existing `rcct::gp` imports
 and constructors from 0.1.1 still apply. Projects that require Rust 1.85 can
 continue using 0.1.1. [rcct on crates.io](https://crates.io/crates/rcct)
 
 ```toml
 [dependencies]
-rcct = "0.3.0"
+rcct = "0.4.0"
 ```
 
 ```rust
@@ -150,10 +150,13 @@ The published crate's [API documentation is available on docs.rs](https://docs.r
   preserves indexed geometry and validates it again on read.
 - **v0.3.0 analytic trims.** Use `polyhedral::curved::TrimmedCylinder` for
   exact surface, trim and edge evaluation on the [analytic cylinder](docs/trimmed-cylinder.md).
-- **Release limits.** Checked fixed-width arithmetic, work, and storage
-  budgets bound the supported planar operations. The analytic cylinder has
-  exact evaluation and topology within its family. Curved Booleans and
-  curved persistence are outside the supported domain.
+- **v0.4.0 editable cylinders.** Construct a vertical circular `CappedCylinder`
+  with rational center, radius and affine caps. Clip from above or below, then
+  save and reopen the result with `native::{encode_cylinder, decode_cylinder}`.
+  The [two-process example](examples/cylinder_cut.rs) performs a second cut after reopen.
+- **Release limits.** Fixed-width exact arithmetic, work and storage budgets
+  apply. Cylinder clipping supports whole-cap replacement, redundant cuts and
+  regularized empty results. Piecewise caps and pinched rims return a typed error.
 
 Development should preserve explicit ownership, geometric invariants, numerical
 contracts, and source provenance. Implementations must remain independent and

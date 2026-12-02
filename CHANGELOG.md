@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Add editable exact vertical cylinders with rational centers, radii and affine
+  caps, including full-disk validation, directed trims and exact chart lifts.
+- Clip by a height plane with an explicit retained side. Return an owned cylinder,
+  regularized empty result, or a typed error for a partial cap or pinched rim.
+- Add version 1 geometry kind 1 for exact cylinder persistence. The packaged
+  consumer example reopens the first cut in a fresh process and cuts it again.
+
 ## 0.3.0
 
 - Add regularized Booleans on validated exact planar boundaries, with reusable
