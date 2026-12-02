@@ -25,6 +25,7 @@ mod admit;
 mod boundary;
 #[cfg(test)]
 mod cancellation;
+pub mod curved;
 mod exact;
 mod general;
 pub mod native;

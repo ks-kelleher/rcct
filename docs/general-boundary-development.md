@@ -29,3 +29,12 @@ stores connected-shell IDs per face and validates them against reconstructed
 connectivity. Next expand parser adversarial coverage and the planar matrix,
 then implement and validate the analytic curved slice. Current package version
 remains 0.2.1 during development.
+
+The analytic cylinder construction and exact rim and seam evaluation are
+implemented. The focused tests cover all six face charts, analytic midpoint
+coordinates, edge sharing, malformed parameters, and damaged orientation or
+seam uses. The cavity/disconnected round trips and deterministic byte mutations
+also pass. Remaining acceptance work includes the independent curved fixture
+generator, interior trim perturbation coverage, full general Boolean matrix
+and released case mapping, exact resource boundaries for all new lanes, and
+candidate packaging, metrics and hosted verification.

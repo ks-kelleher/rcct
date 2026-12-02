@@ -215,3 +215,50 @@ fn native_empty_golden_and_malformed_records() {
         NativeError::InvalidRecord
     );
 }
+
+fn cube(lo: i64, hi: i64) -> SolidBoundary {
+    solid(&[
+        [-1, 0, 0, lo],
+        [1, 0, 0, -hi],
+        [0, -1, 0, lo],
+        [0, 1, 0, -hi],
+        [0, 0, -1, lo],
+        [0, 0, 1, -hi],
+    ])
+}
+
+#[test]
+fn cavity_and_disconnected_shells_are_reusable_and_persistent() {
+    use Operation3::{Difference, Intersection, Union};
+    use rcct::polyhedral::native::{decode, encode};
+    let outer = cube(0, 3);
+    let core = cube(1, 2);
+    let cavity = apply(&outer, &core, Difference);
+    assert_eq!((cavity.volume(), cavity.shell_count()), ((26, 1), 2));
+    assert!(apply(&cavity, &core, Intersection).is_empty());
+    assert_eq!(apply(&cavity, &core, Union).volume(), (27, 1));
+    let disconnected = apply(&cavity, &cube(4, 5), Union);
+    assert_eq!(disconnected.shell_count(), 3);
+    for solid in [cavity, disconnected] {
+        let bytes = encode(&solid, &mut work()).unwrap();
+        let reopened = decode(&bytes, &mut work()).unwrap();
+        assert_eq!(reopened.shell_count(), solid.shell_count());
+        assert_eq!(encode(&reopened, &mut work()).unwrap(), bytes);
+        assert!(apply(&solid, &reopened, Difference).is_empty());
+    }
+}
+
+#[test]
+fn bounded_native_mutations_either_reject_or_reencode_canonically() {
+    use rcct::polyhedral::native::{decode, encode};
+    let bytes = encode(&cube(0, 1), &mut work()).unwrap();
+    let mut candidate = bytes.clone();
+    for i in (0..bytes.len()).step_by(7) {
+        candidate[i] ^= 0x80;
+        if let Ok(decoded) = decode(&candidate, &mut work()) {
+            assert_eq!(encode(&decoded, &mut work()).unwrap(), candidate);
+        }
+        candidate[i] = bytes[i];
+        assert!(decode(&bytes[..i], &mut work()).is_err());
+    }
+}
