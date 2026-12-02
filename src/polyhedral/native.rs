@@ -28,7 +28,7 @@ pub enum NativeError {
     InvalidRecord,
     /// Unrecognized format version.
     UnsupportedVersion,
-    /// Geometry kind outside the planar codec.
+    /// Geometry kind outside the selected codec.
     UnsupportedGeometry,
     /// Exact validation, resource or cancellation failure.
     Boundary(PolyhedralError),
@@ -125,23 +125,36 @@ impl Reader<'_> {
             .map_err(|_| NativeError::InvalidRecord)
     }
 
+    fn rational(&mut self, work: &mut PolyhedralWork<'_>) -> R<(i128, i128)> {
+        let n = self.integer(work)?;
+        let d = self.integer(work)?;
+        if d <= 0 || Q::ratio(n, d).ok().map(Q::parts) != Some((n, d)) {
+            return Err(NativeError::InvalidRecord);
+        }
+        Ok((n, d))
+    }
     fn integer(&mut self, work: &mut PolyhedralWork<'_>) -> R<i128> {
         Ok(i128::from_le_bytes(self.take(work)?))
     }
 }
 
-/// Decodes a complete version 1 record and independently validates its boundary.
-pub fn decode(bytes: &[u8], work: &mut PolyhedralWork<'_>) -> R<SolidBoundary> {
-    let mut reader = Reader(bytes);
+fn header(reader: &mut Reader<'_>, kind: u8, work: &mut PolyhedralWork<'_>) -> R<()> {
     if &reader.take(work)? != MAGIC {
         return Err(NativeError::InvalidRecord);
     }
     if reader.take(work)? != [1] {
         return Err(NativeError::UnsupportedVersion);
     }
-    if reader.take(work)? != [0] {
+    if reader.take(work)? != [kind] {
         return Err(NativeError::UnsupportedGeometry);
     }
+    Ok(())
+}
+
+/// Decodes a complete version 1 record and independently validates its boundary.
+pub fn decode(bytes: &[u8], work: &mut PolyhedralWork<'_>) -> R<SolidBoundary> {
+    let mut reader = Reader(bytes);
+    header(&mut reader, 0, work)?;
     let vertices = reader.index(work)?;
     let faces = reader.index(work)?;
     let shells = reader.index(work)?;
@@ -156,12 +169,7 @@ pub fn decode(bytes: &[u8], work: &mut PolyhedralWork<'_>) -> R<SolidBoundary> {
     for _ in 0..vertices {
         let mut point = [(0, 1); 3];
         for coordinate in &mut point {
-            let n = reader.integer(work)?;
-            let d = reader.integer(work)?;
-            if d <= 0 || Q::ratio(n, d).ok().map(Q::parts) != Some((n, d)) {
-                return Err(NativeError::InvalidRecord);
-            }
-            *coordinate = (n, d);
+            *coordinate = reader.rational(work)?;
         }
         coordinates.push(point);
     }
@@ -216,4 +224,49 @@ pub fn decode(bytes: &[u8], work: &mut PolyhedralWork<'_>) -> R<SolidBoundary> {
         return Err(NativeError::InvalidRecord);
     }
     Ok(solid)
+}
+
+/// Encodes the nine reduced construction parameters of a capped cylinder.
+pub fn encode_cylinder(
+    solid: &super::curved::CappedCylinder,
+    work: &mut PolyhedralWork<'_>,
+) -> R<Vec<u8>> {
+    let mut out = Vec::new();
+    work.reserve(&mut out, 294)?;
+    put(&mut out, MAGIC, work)?;
+    put(&mut out, &[1, 1], work)?;
+    for (n, d) in solid
+        .center()
+        .into_iter()
+        .chain([solid.radius()])
+        .chain(solid.caps().into_iter().flatten())
+    {
+        put(&mut out, &n.to_le_bytes(), work)?;
+        put(&mut out, &d.to_le_bytes(), work)?;
+    }
+    Ok(out)
+}
+
+/// Decodes a complete canonical cylinder record and rechecks full-disk admission.
+pub fn decode_cylinder(
+    bytes: &[u8],
+    work: &mut PolyhedralWork<'_>,
+) -> R<super::curved::CappedCylinder> {
+    let mut reader = Reader(bytes);
+    header(&mut reader, 1, work)?;
+    let mut fields = [(0, 1); 9];
+    for field in &mut fields {
+        *field = reader.rational(work)?;
+    }
+    if !reader.0.is_empty() {
+        return Err(NativeError::InvalidRecord);
+    }
+    let [x, y, r, a, b, c, d, e, f] = fields;
+    Ok(super::curved::CappedCylinder::new(
+        [x, y],
+        r,
+        [a, b, c],
+        [d, e, f],
+        work,
+    )?)
 }
