@@ -35,7 +35,7 @@ fn append<T>(out: &mut Vec<T>, item: T, work: &mut PolyhedralWork<'_>) -> R<()> 
 
 fn partition_polygon(
     vertices: Vec<P>,
-    cutter: Plane3h,
+    eval: impl Fn(P) -> R<super::exact::Q>,
     work: &mut PolyhedralWork<'_>,
     mut emit: impl FnMut(Vec<P>, Ordering, &mut PolyhedralWork<'_>) -> R<()>,
 ) -> R<()> {
@@ -43,7 +43,7 @@ fn partition_polygon(
     let mut positive = false;
     for &p in &vertices {
         work.charge(1)?;
-        let sign = cutter.eval(p)?.sign();
+        let sign = eval(p)?.sign();
         negative |= sign < 0;
         positive |= sign > 0;
     }
@@ -66,10 +66,10 @@ fn partition_polygon(
     work.reserve(&mut inside, bound)?;
     work.reserve(&mut outside, bound)?;
     let mut prev = *vertices.last().ok_or(PolyhedralError::InvalidBoundary)?;
-    let mut prev_value = cutter.eval(prev)?;
+    let mut prev_value = eval(prev)?;
     for point in vertices {
         work.charge(1)?;
-        let value = cutter.eval(point)?;
+        let value = eval(point)?;
         if prev_value.sign() * value.sign() < 0 {
             let t = prev_value.div(prev_value.sub(value)?)?;
             let intersection = mix(prev, point, t)?;
@@ -96,9 +96,31 @@ pub(super) fn split_polygon(
     next: &mut Vec<Vec<P>>,
     work: &mut PolyhedralWork<'_>,
 ) -> R<()> {
-    partition_polygon(vertices, cutter, work, |vertices, _, work| {
-        append(next, vertices, work)
-    })
+    partition_polygon(
+        vertices,
+        |p| cutter.eval(p),
+        work,
+        |vertices, _, work| append(next, vertices, work),
+    )
+}
+
+pub(super) fn split_by_line(
+    vertices: Vec<P>,
+    axes: [usize; 2],
+    a: P,
+    b: P,
+    next: &mut Vec<Vec<P>>,
+    work: &mut PolyhedralWork<'_>,
+) -> R<()> {
+    let [x, y] = axes;
+    let dx = b[x].sub(a[x])?;
+    let dy = b[y].sub(a[y])?;
+    partition_polygon(
+        vertices,
+        |p| dx.mul(p[y].sub(a[y])?)?.sub(dy.mul(p[x].sub(a[x])?)?),
+        work,
+        |vertices, _, work| append(next, vertices, work),
+    )
 }
 
 fn partition(
@@ -108,19 +130,24 @@ fn partition(
     next: &mut Vec<Piece>,
     work: &mut PolyhedralWork<'_>,
 ) -> R<()> {
-    partition_polygon(piece.vertices, cutter, work, |vertices, side, work| {
-        let mut other = piece.other;
-        match side {
-            Ordering::Less => {}
-            Ordering::Greater => other = Sides::OUTSIDE,
-            // Admission uses primitive oriented coefficients, so coplanar
-            // supports agree up to sign.
-            Ordering::Equal if source == cutter => other.outward = false,
-            Ordering::Equal if source == cutter.reversed() => other.inward = false,
-            Ordering::Equal => return Err(PolyhedralError::InvalidBoundary),
-        }
-        append(next, Piece { vertices, other }, work)
-    })
+    partition_polygon(
+        piece.vertices,
+        |p| cutter.eval(p),
+        work,
+        |vertices, side, work| {
+            let mut other = piece.other;
+            match side {
+                Ordering::Less => {}
+                Ordering::Greater => other = Sides::OUTSIDE,
+                // Admission uses primitive oriented coefficients, so coplanar
+                // supports agree up to sign.
+                Ordering::Equal if source == cutter => other.outward = false,
+                Ordering::Equal if source == cutter.reversed() => other.inward = false,
+                Ordering::Equal => return Err(PolyhedralError::InvalidBoundary),
+            }
+            append(next, Piece { vertices, other }, work)
+        },
+    )
 }
 
 /// The opposing material labels are ordered (inward, outward) relative to the source face.

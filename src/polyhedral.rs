@@ -26,12 +26,14 @@ mod boundary;
 #[cfg(test)]
 mod cancellation;
 mod exact;
+mod general;
 mod prismatic;
 mod rectilinear;
 mod select;
 
 pub use admit::{ConvexSolid, Plane3h};
 pub use boundary::{IndexedFace, SolidBoundary};
+pub use general::boolean_boundary3;
 pub use prismatic::boolean_prismatic3;
 pub use rectilinear::boolean_rectilinear3;
 
