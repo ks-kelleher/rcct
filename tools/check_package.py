@@ -100,9 +100,19 @@ def main():
                         '[dependencies]\nrcct = { path = ' + json.dumps(dependency.as_posix()) + ' }\n')
             (consumer / "Cargo.toml").write_text(manifest, encoding="utf-8")
             shutil.copyfile(source, consumer / "tests" / "api_compat.rs")
+            if label == "candidate":
+                (consumer / "examples").mkdir()
+                shutil.copyfile(packaged / "examples/cylinder_cut.rs", consumer / "examples/cylinder_cut.rs")
             run(cargo + ["generate-lockfile", "--offline"], consumer, env=env)
             for release in (False, True):
                 run(cargo + ["test", "--locked", "--offline"] + (["--release"] if release else []), consumer, env=env)
+                if label == "candidate":
+                    cmd = cargo + ["run", "--locked", "--offline", "--example", "cylinder_cut"]
+                    if release:
+                        cmd.append("--release")
+                    record = str(temporary / ("release.rcct" if release else "debug.rcct"))
+                    for mode in ("write", "reopen"):
+                        run(cmd + ["--", mode, record], consumer, env=env)
     print("PASS: packaged crate and identical v0.1.0/candidate downstream source, debug and release")
 
 
